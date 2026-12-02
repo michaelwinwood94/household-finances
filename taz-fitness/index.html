@@ -116,15 +116,30 @@ const X={
  wallpush:{n:'Wall push-ups',p:'wall',s:45,t:'Hands on the wall, a bit wider than shoulders. Bend your elbows slowly, then push back.'},
  sitstand:{n:'Sit-to-stand',p:'standing',s:45,t:'From a chair: stand up slowly, pause, sit down slowly. Rest whenever you need.'},
  calf:{n:'Calf raises',p:'wall',s:30,t:'Hold the wall. Rise onto your toes slowly, lower slowly.'},
+ kneehug:{n:'Knee hug',p:'lying',s:45,t:'Gently hug one knee toward your chest, then lower it. Swap sides halfway.'},
+ heelslide:{n:'Heel slides',p:'lying',s:45,t:'Slide one heel away along the floor, then back. Swap legs halfway.'},
+ armlift:{n:'Arm lifts',p:'lying',s:45,t:'Lift both arms toward the ceiling slowly, then lower. Breathe out as you lower.'},
+ legext:{n:'Knee extensions',p:'seated',s:45,t:'Slowly straighten one knee, hold for a breath, lower it. Swap legs halfway.'},
+ chestopen:{n:'Chest opener',p:'seated',s:45,t:'Arms forward like a hug, then open wide and gently squeeze your shoulder blades.'},
+ seatcalf:{n:'Seated heel raises',p:'seated',s:45,t:'Lift both heels, then lower them. Keeps blood moving in your legs.'},
+ standmarch:{n:'Standing march',p:'standing',s:40,t:'Hold the wall. Lift one knee a little, lower it, swap. Slow.'},
+ minisquat:{n:'Mini squats',p:'standing',s:40,t:'Hold the wall. Bend your knees a little, like starting to sit, then come back up slowly.'},
  toLie:{n:'Lie back down',p:'lying',s:15,t:'Sit down first, then lower yourself to the floor and lie back slowly. Pause.'}
 };
-const PLANS={
- normal:['breath','ankle','sway','bridge','toSit','shoulders','seatcat','seattwist','seatmarch','toStand','wallpush','sitstand','calf','toLie','rest'],
- gentle:['breath','ankle','sway','toSit','shoulders','neck','armreach','toLie','rest'],
- flare:['breath','ankle','rest']
-};
+const POOL={
+ ly:['sway','bridge','kneehug','heelslide','armlift'],lyG:['sway','kneehug','heelslide','armlift'],
+ se:['shoulders','neck','armreach','seatcat','seattwist','seatmarch','legext','chestopen','seatcalf'],seG:['shoulders','neck','armreach','legext','chestopen','seatcalf'],
+ st:['wallpush','sitstand','calf','standmarch','minisquat']};
+const dayNum=(d=new Date())=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+const pick=(pool,n,seed,mul)=>{const s=(seed*mul)%pool.length;return Array.from({length:n},(_,i)=>pool[(s+i)%pool.length])};
+/* Same anchors every day (breathing first, lying rest last); the middle rotates by date. */
+function planFor(m,n=dayNum()){
+ if(m==='flare')return['breath','ankle','rest'];
+ if(m==='gentle')return['breath','ankle',...pick(POOL.lyG,1,n,1),'toSit',...pick(POOL.seG,2,n,1),'toLie','rest'];
+ return['breath','ankle',...pick(POOL.ly,2,n,2),'toSit',...pick(POOL.se,3,n,2),'toStand',...pick(POOL.st,3,n,2),'toLie','rest'];
+}
 const MODE={normal:'Normal',gentle:'Gentle',flare:'Flare'};
-const mins=m=>Math.max(1,Math.round(PLANS[m].reduce((a,k)=>a+X[k].s,0)/60));
+const mins=m=>Math.max(1,Math.round(planFor(m).reduce((a,k)=>a+X[k].s,0)/60));
 /* ---------- figures: two poses per exercise, solved with simple 2-bone IK ---------- */
 const R=d=>d*Math.PI/180,LT=25,UA=13,FA=12,TH=17,SHN=17,HEAD=10;
 const lv=(a,b,k)=>a+(b-a)*k,lp=(a,b,k)=>[lv(a[0],b[0],k),lv(a[1],b[1],k)],la=(a,b,k)=>a+(((b-a+540)%360)-180)*k;
@@ -158,6 +173,7 @@ const FS={...LY,hip:[38,85],t:-90,hands:[[30,86],[33,86]],feet:[[72,85],[74,85]]
 const SE={...D,hip:[40,71],hands:[[53,68],[55,68]],feet:[[54,88],[56,88]],kp:[1,-1]};
 const ST={...D};
 const WL={...D,feet:[[34,88],[38,88]],ep:[-.2,1]};
+const CA={...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]};
 const FIG={
  breath:{pr:'floor',p:[{...LY,hands:[[42,82],[45,82]]},{...LY,hands:[[42,79],[45,79]]}],c:['Breathe out slowly','Breathe in through your nose']},
  ankle:{pr:'floor',p:[{...LY,fa:[-85,-85]},{...LY,fa:[-15,-15]}],c:['Toes up','Toes pointed']},
@@ -175,10 +191,18 @@ const FIG={
  wallpush:{pr:'wall',p:[{...WL,hip:[45.6,56],t:-70,hands:[[80,34],[80,36]]},{...WL,hip:[51,58.6],t:-60,hands:[[80,40],[80,42]]}],c:['Arms straight, hands on the wall','Bend your elbows, lean in']},
  sitstand:{pr:'chair',p:[{...SE,hands:[[60,56],[62,56]]},{...ST,hands:[[66,44],[68,45]]}],c:['Sit tall','Stand up slowly. Pause.']},
  calf:{pr:'wall',p:[{...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]},{...D,hip:[56,48],t:-75,hands:[[80,45],[80,47]],feet:[[60,82],[64,82]],fa:[50,50]}],c:['Heels down','Rise onto your toes']},
+ kneehug:{pr:'floor',p:[LK,{...LK,feet:[[36,74],[64,85]],hands:[[44,73],[46,73]]}],c:['Feet flat','Hug one knee gently']},
+ heelslide:{pr:'floor',p:[LK,{...LK,feet:[[78,85],[64,85]]}],c:['Slide one heel out','Slide it back in']},
+ armlift:{pr:'floor',p:[LY,{...LY,hands:[[21,60],[23,60]],ep:[0,-1]}],c:['Arms by your sides','Lift arms toward the ceiling']},
+ legext:{pr:'chair',p:[SE,{...SE,feet:[[72,72],[56,88]]}],c:['Feet flat','Straighten one knee']},
+ chestopen:{pr:'chair',p:[{...SE,hands:[[66,47],[68,48]]},{...SE,hands:[[22,50],[26,52]],ep:[-1,1]}],c:['Arms forward, like a hug','Open wide, squeeze shoulder blades']},
+ seatcalf:{pr:'chair',p:[SE,{...SE,feet:[[54,84],[56,84]],fa:[45,45]}],c:['Heels down','Heels up']},
+ standmarch:{pr:'wall',p:[CA,{...CA,feet:[[66,76],[64,88]]}],c:['Stand tall, hold on','Lift one knee a little']},
+ minisquat:{pr:'wall',p:[CA,{...CA,hip:[50,64],t:-65,hands:[[80,50],[80,52]]}],c:['Stand tall, hold on','Sink into a small squat']},
  toLie:{pr:'floor',p:[FS,LK],c:['Sit on the floor first','Lower down slowly, then pause']}
 };
 const useAnim=()=>S.settings.anim!==false&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const VB={breath:'4 56 92 38',ankle:'4 56 92 38',sway:'4 56 92 38',bridge:'4 56 92 38',rest:'4 56 92 38',toSit:'0 36 100 58',toLie:'0 36 100 58'};
+const VB={kneehug:'4 56 92 38',heelslide:'4 56 92 38',armlift:'4 56 92 38',breath:'4 56 92 38',ankle:'4 56 92 38',sway:'4 56 92 38',bridge:'4 56 92 38',rest:'4 56 92 38',toSit:'0 36 100 58',toLie:'0 36 100 58'};
 const svgOf=(f,inner,k)=>`<svg class="fig" viewBox="${VB[k]||'0 0 100 96'}" aria-hidden="true">${PROPS.floor}${f.pr==='floor'?'':PROPS[f.pr]}${inner}</svg>`;
 function figure(key){
  const f=FIG[key];
@@ -384,7 +408,7 @@ function act(a,v){
   case 'mode':setMode(v,dayR().note);render();break;
   case 'rest':dayW().result='rest';save();toast(MSG.rest);render();break;
   case 'ready':go('ready');break;
-  case 'start':ui.plan=PLANS[dayR().mode||'gentle'].slice();ui.step=0;ui.sheet=false;tInit();lock();go('session');break;
+  case 'start':ui.plan=planFor(dayR().mode||'gentle');ui.step=0;ui.sheet=false;tInit();lock();go('session');break;
   case 'tt':tToggle();break;
   case 'next':nextStep();break;
   case 'prev':prevStep();break;
@@ -420,7 +444,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ui.screen
 
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-window.__taz={S:()=>S,ui,act,render,PLANS,X,FIG,pose,PROPS,VB};
+window.__taz={S:()=>S,ui,act,render,planFor,POOL,X,FIG,pose,PROPS,VB};
 render();
 })();
 </script>
