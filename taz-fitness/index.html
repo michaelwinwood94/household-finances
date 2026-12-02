@@ -105,7 +105,7 @@ const X={
  sway:{n:'Knee sway',p:'knees',s:60,t:'Knees bent, feet flat, arms by your sides. Let both knees drift to one side, then the other. Only as far as comfortable.'},
  bridge:{n:'Small bridge',p:'knees',s:45,t:'Press your feet down and lift your hips a little. Lower slowly. A tiny lift is fine.'},
  toSit:{n:'Sit up slowly',p:'seated',s:15,t:'Roll to your side and push up to sitting. Pause until steady, then move to your chair.'},
- shoulders:{n:'Shoulder rolls',p:'seated',s:45,t:'Roll your shoulders back in slow circles. Breathe normally.'},
+ shoulders:{n:'Shoulder rolls',p:'seated',s:45,t:'Lift your shoulders toward your ears, then roll them back and down. Slow.'},
  neck:{n:'Gentle neck tilt',p:'seated',s:45,t:'Ear toward shoulder, slowly, each side. No pushing.'},
  armreach:{n:'Arm reach',p:'seated',s:45,t:'Raise your arms to shoulder height as you breathe in. Lower them as you breathe out.'},
  seatcat:{n:'Seated cat-cow',p:'seated',s:60,t:'Hands on knees. Round your back gently, then lift your chest. Slow and easy.'},
@@ -119,6 +119,11 @@ const X={
  seatankle:{n:'Seated ankle pumps',p:'seated',s:45,t:'Lift your toes, then point them down. Slow. Keeps the blood moving in your legs.'},
  seatrest:{n:'Seated rest',p:'seated',s:90,t:'Sit back and let your shoulders drop. Slow breaths. Stay until you feel steady.'},
  toSeat:{n:'Sit down slowly',p:'seated',s:15,t:'Sit down with control. Stay seated and breathe until you feel steady.'},
+ butterfly:{n:'Butterfly stretch',p:'lying',s:45,t:'Knees bent, feet flat. Let your feet come together and your knees fall gently open. Only as far as comfortable.'},
+ armsweep:{n:'Arm sweeps',p:'lying',s:45,t:'Arms by your sides. Slide them out along the floor, then back. Slow, like a gentle snow angel.'},
+ headturn:{n:'Head turns',p:'lying',s:45,t:'Turn your head slowly to one side, then the other. Small and easy.'},
+ hamstring:{n:'Seated leg stretch',p:'seated',s:45,t:'Straighten one leg, heel on the floor, toes up. Sit tall and lean forward a little. Swap legs halfway.'},
+ legcurl:{n:'Standing leg curl',p:'standing',s:40,t:'Hold the wall. Bend one knee and bring your heel toward your bottom, then lower. Swap legs halfway.'},
  kneehug:{n:'Knee hug',p:'lying',s:45,t:'Gently hug one knee toward your chest, then lower it. Swap sides halfway.'},
  heelslide:{n:'Heel slides',p:'lying',s:45,t:'Slide one heel away along the floor, then back. Swap legs halfway.'},
  armlift:{n:'Arm lifts',p:'lying',s:45,t:'Lift both arms toward the ceiling slowly, then lower. Breathe out as you lower.'},
@@ -129,17 +134,17 @@ const X={
  minisquat:{n:'Mini squats',p:'standing',s:40,t:'Hold the wall. Bend your knees a little, like starting to sit, then come back up slowly.'}
 };
 const POOL={
- ly:['sway','bridge','kneehug','heelslide','armlift'],lyG:['sway','kneehug','heelslide','armlift'],
- se:['shoulders','neck','armreach','seatcat','seattwist','seatmarch','legext','chestopen','seatcalf'],seG:['shoulders','neck','armreach','legext','chestopen','seatcalf'],
- st:['wallpush','sitstand','calf','standmarch','minisquat']};
+ ly:['sway','bridge','kneehug','heelslide','armlift','butterfly','armsweep','headturn'],lyG:['sway','kneehug','heelslide','armlift','armsweep','headturn'],
+ se:['shoulders','neck','armreach','seatcat','seattwist','seatmarch','legext','chestopen','seatcalf','hamstring'],seG:['shoulders','neck','armreach','legext','chestopen','seatcalf'],
+ st:['wallpush','sitstand','calf','standmarch','minisquat','legcurl']};
 const dayNum=(d=new Date())=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 const pick=(pool,n,seed,mul)=>{const s=(seed*mul)%pool.length;return Array.from({length:n},(_,i)=>pool[(s+i)%pool.length])};
 /* Same anchors every day (breathing first, lying rest last); the middle rotates by date. */
 function planFor(m,n=dayNum(),chair=S.settings.chair){
  if(m==='flare')return['sbreath','seatankle','seatrest'];
  if(m==='gentle')return chair?['sbreath','seatankle',...pick(POOL.seG,3,n,1),'seatrest']:['breath','ankle',...pick(POOL.lyG,1,n,1),'toSit',...pick(POOL.seG,2,n,1),'seatrest'];
- const stand=['toStand',...pick(POOL.st,3,n,2),'toSeat','seatrest'];
- return chair?['sbreath','seatankle',...pick(POOL.se,4,n,2),...stand]:['breath','ankle',...pick(POOL.ly,2,n,2),'toSit',...pick(POOL.se,3,n,2),...stand];
+ const stand=['toStand',...pick(POOL.st,3,n,5),'toSeat','seatrest'];
+ return chair?['sbreath','seatankle',...pick(POOL.se,4,n,3),...stand]:['breath','ankle',...pick(POOL.ly,2,n,3),'toSit',...pick(POOL.se,3,n,3),...stand];
 }
 const MODE={normal:'Normal',gentle:'Gentle',flare:'Flare'};
 const mins=m=>Math.max(1,Math.round(planFor(m).reduce((a,k)=>a+X[k].s,0)/60));
@@ -168,7 +173,7 @@ function pose(p){
  const s=solve(p),arm=i=>`M${pt(s.ao)}L${pt(s.arms[i].j)}L${pt(s.arms[i].e)}`,leg=i=>`M${pt(p.hip)}L${pt(s.legs[i].j)}L${pt(s.legs[i].e)}L${pt(s.toes[i])}`;
  return `<path opacity=".5" d="${arm(1)}${leg(1)}"/><path d="M${pt(p.hip)}L${pt(s.sh)}L${pt(s.head)}"/><path d="${leg(0)}${arm(0)}"/><circle class="hd" cx="${s.head[0].toFixed(1)}" cy="${s.head[1].toFixed(1)}" r="6.5"/>`;
 }
-const PROPS={mat:'<rect class="pr" x="22" y="3" width="56" height="90" rx="8"/>',floor:'<path class="pr" d="M4 91H96"/>',chair:'<path class="pr" d="M26 73H52M26 73V48M29 73v18M49 73v18"/>',wall:'<path class="pr" d="M82 8V91"/>'};
+const PROPS={none:'',front:'<path class="pr" d="M28 65H72"/>',seatTop:'<rect class="pr" x="30" y="54" width="40" height="34" rx="6"/>',mat:'<rect class="pr" x="22" y="3" width="56" height="90" rx="8"/>',floor:'<path class="pr" d="M4 91H96"/>',chair:'<path class="pr" d="M26 73H52M26 73V48M29 73v18M49 73v18"/>',wall:'<path class="pr" d="M82 8V91"/>'};
 const D={t:-90,hands:[[52,52],[48,52]],feet:[[52,88],[48,88]],ep:[-1,.3],kp:[1,0],fa:[0,0],hip:[50,54]};
 const LY={...D,hip:[46,85],t:180,hands:[[40,86],[43,85]],feet:[[80,85],[82,85]],ep:[0,-1],kp:[0,-1],fa:[-75,-75]};
 const LK={...LY,feet:[[62,85],[64,85]]};
@@ -176,45 +181,71 @@ const FS={...LY,hip:[38,85],t:-90,hands:[[30,86],[33,86]],feet:[[72,85],[74,85]]
 const SE={...D,hip:[40,71],hands:[[53,68],[55,68]],feet:[[54,88],[56,88]],kp:[1,-1]};
 const ST={...D};
 const WL={...D,feet:[[34,88],[38,88]],ep:[-.2,1]};
+const tb=(arms)=>`<path d="M50 24V50M38 26H62M43 52H57${arms||'M38 26L34 50M62 26L66 50'}"/><circle class="hd" cx="50" cy="13" r="6.5"/>`;
 function swayTop(k){
  const sf=lv(-15,15,k),H=[[43,52],[57,52]],F=[[43,84],[57,84]];
  const leg=i=>`M${H[i][0]} ${H[i][1]}L${(H[i][0]+sf).toFixed(1)} 68L${F[i][0]} ${F[i][1]}`;
- return `<path d="M50 24V50M38 26H62M43 52H57M38 26L34 50M62 26L66 50${leg(0)}${leg(1)}"/><circle class="hd" cx="50" cy="13" r="6.5"/>`;
+ return tb()+`<path d="${leg(0)}${leg(1)}"/>`;
+}
+function butterfly(k){
+ const kx=lv(0,16,k),fx=lv(0,6,k),f=x=>x.toFixed(1);
+ return tb()+`<path d="M43 52L${f(43-kx)} 68L${f(43+fx)} 84M57 52L${f(57+kx)} 68L${f(57-fx)} 84"/>`;
+}
+function headTurn(k){
+ const o=lv(-6.5,6.5,k),f=x=>x.toFixed(1);
+ return `<path d="M50 24V50M38 26H62M43 52H57M38 26L34 50M62 26L66 50M43 52V86M57 52V86"/><circle class="hd" cx="50" cy="13" r="8.5"/><path stroke-width="2.6" d="M${f(50+o-3.6)} 11h0M${f(50+o+3.6)} 11h0"/><path stroke-width="2" d="M${f(50+o)} 12.5v4.5"/>`;
+}
+function armSweep(k){
+ const th=R(lv(99.5,180,k)),L=24,f=x=>x.toFixed(1),lx=38+L*Math.cos(th),ly=26+L*Math.sin(th),rx=62-L*Math.cos(th);
+ return `<path d="M50 24V50M38 26H62M43 52H57M43 52V86M57 52V86M38 26L${f(lx)} ${f(ly)}M62 26L${f(rx)} ${f(ly)}"/><circle class="hd" cx="50" cy="13" r="6.5"/>`;
+}
+function twistTop(k){
+ const th=R(lv(-40,40,k)),c=Math.cos(th),sn=Math.sin(th),f=x=>x.toFixed(1),hw=21,cy=44;
+ return `<path d="M40 62V84M60 62V84M40 62H60M${f(50-hw*c)} ${f(cy-hw*sn)}L${f(50+hw*c)} ${f(cy+hw*sn)}M50 ${cy}L${f(50-12*sn)} ${f(cy+12*c)}"/><circle class="hd" cx="50" cy="${cy}" r="7"/>`;
+}
+function front(o){
+ const hx=o.hx||0,lf=o.lift||0,sy=35-lf,f=x=>x.toFixed(1);
+ return `<path d="M50 35V62M36 ${f(sy)}H64M36 ${f(sy)}L33 47V60M64 ${f(sy)}L67 47V60M42 63H58M42 63L41 70V88h-4M58 63L59 70V88h4M50 35L${f(50+hx*.6)} 30"/><circle class="hd" cx="${f(50+hx)}" cy="${f(22+Math.abs(hx)*.15)}" r="6.5"/>`;
 }
 const CA={...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]};
 const FIG={
- breath:{pr:'floor',p:[{...LY,hands:[[42,82],[45,82]]},{...LY,hands:[[42,79],[45,79]]}],c:['Breathe out slowly','Breathe in through your nose']},
- ankle:{pr:'floor',p:[{...LY,fa:[-85,-85]},{...LY,fa:[-15,-15]}],c:['Toes up','Toes pointed']},
+ breath:{pr:'floor',p:[{...LY,hands:[[42,84],[45,84]]},{...LY,hands:[[42,77],[45,77]]}],c:['Breathe out slowly','Breathe in through your nose']},
+ ankle:{pr:'floor',p:[{...LY,fa:[-88,-88]},{...LY,fa:[-5,-5]}],c:['Toes up','Toes pointed']},
  sway:{pr:'mat',p:[LK,LK],fn:swayTop,c:['Knees to the left (from above)','Knees to the right (from above)']},
  bridge:{pr:'floor',p:[LK,{...LK,hip:[46,73],t:152,hd:180}],c:['Feet flat','Lift hips a little']},
- rest:{pr:'floor',p:[{...LY,hands:[[40,86],[43,86]]},{...LY,hands:[[40,84],[43,83]]}],c:['Breathe slowly','Breathe slowly']},
- toSit:{pr:'floor',p:[LK,FS],c:['Roll to your side','Push up, then pause']},
- shoulders:{pr:'chair',p:[{...SE,lift:6,sx:4},{...SE,lift:-2,sx:-4}],c:['Up and forward','Back and down']},
- neck:{pr:'chair',p:[{...SE,hx:-5},{...SE,hx:5}],c:['Ear toward one shoulder','Now the other side']},
+ toSit:{pr:'floor',p:[LK,FS],c:['Roll to your side','Push up, then pause']}, 
+ shoulders:{pr:'front',p:[{lift:6},{lift:-3}],fn:k=>front({lift:lv(6,-3,k)}),c:['Lift up toward your ears','Roll back and drop down']},
+ neck:{pr:'front',p:[{},{}],fn:k=>front({hx:lv(-8,8,k)}),c:['Ear toward one shoulder','Now the other side']},
  armreach:{pr:'chair',p:[{...SE,hands:[[46,66],[48,66]]},{...SE,hands:[[66,47],[68,48]]}],c:['Breathe out, arms down','Breathe in, arms up to shoulder height']},
  seatcat:{pr:'chair',p:[{...SE,t:-98,hd:-115,hands:[[50,66],[52,66]]},{...SE,t:-70,hd:-15,hands:[[50,66],[52,66]]}],c:['Lift your chest, look up a little','Round your back, chin down']},
- seattwist:{pr:'chair',p:[{...SE,hands:[[64,52],[28,56]]},{...SE,hands:[[28,52],[64,56]]}],c:['Turn to one side','Now the other side']},
+ seattwist:{pr:'seatTop',p:[{},{}],fn:twistTop,c:['Turn to the left (from above)','Turn to the right (from above)']},
  seatmarch:{pr:'chair',p:[{...SE,feet:[[63,79],[56,88]]},{...SE,feet:[[54,88],[64,79]]}],c:['Lift one knee','Now the other']},
  toStand:{pr:'chair',p:[SE,ST],c:['Sit tall','Stand slowly, hold on to something']},
  wallpush:{pr:'wall',p:[{...WL,hip:[45.6,56],t:-70,hands:[[80,34],[80,36]]},{...WL,hip:[51,58.6],t:-60,hands:[[80,40],[80,42]]}],c:['Arms straight, hands on the wall','Bend your elbows, lean in']},
  sitstand:{pr:'chair',p:[{...SE,hands:[[60,56],[62,56]]},{...ST,hands:[[66,44],[68,45]]}],c:['Sit tall','Stand up slowly. Pause.']},
- calf:{pr:'wall',p:[{...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]},{...D,hip:[56,48],t:-75,hands:[[80,45],[80,47]],feet:[[60,82],[64,82]],fa:[50,50]}],c:['Heels down','Rise onto your toes']},
- sbreath:{pr:'chair',p:[{...SE,hands:[[45,64],[47,64]]},{...SE,hands:[[45,61],[47,61]]}],c:['Breathe out slowly','Breathe in through your nose']},
+ calf:{pr:'wall',p:[{...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]},{...D,hip:[56,46],t:-75,hands:[[80,42],[80,44]],feet:[[60,80],[64,80]],fa:[62,62]}],c:['Heels down','Rise onto your toes']},
+ sbreath:{pr:'chair',p:[{...SE,hands:[[45,66],[47,66]]},{...SE,hands:[[45,58],[47,58]]}],c:['Breathe out slowly','Breathe in through your nose']},
  seatankle:{pr:'chair',p:[{...SE,fa:[-40,-40]},{...SE,fa:[50,50]}],c:['Toes up','Toes down']},
  seatrest:{pr:'chair',p:[{...SE,hands:[[46,68],[48,68]]},{...SE,hands:[[47,69],[49,69]],lift:2}],c:['Breathe slowly','Breathe slowly']},
  toSeat:{pr:'chair',p:[ST,SE],c:['Back up to the chair','Sit down slowly, then pause']},
+ butterfly:{pr:'mat',p:[{},{}],fn:butterfly,c:['Knees up, feet flat (from above)','Feet together, knees fall open']},
+ armsweep:{pr:'none',p:[{},{}],fn:armSweep,c:['Arms by your sides (from above)','Slide arms out along the floor']},
+ headturn:{pr:'mat',p:[{},{}],fn:headTurn,c:['Turn your head to the left (from above)','Turn it to the right']},
+ hamstring:{pr:'chair',p:[SE,{...SE,t:-82,feet:[[72,86],[56,88]],fa:[-60,0],hands:[[60,69],[62,69]]}],c:['Sit tall','Straighten one leg, lean a little']},
+ legcurl:{pr:'wall',p:[CA,{...CA,feet:[[46,73],[64,88]],fa:[170,0]}],c:['Stand tall, hold on','Bend one knee, heel up behind']},
  kneehug:{pr:'floor',p:[LK,{...LK,feet:[[36,74],[64,85]],hands:[[44,73],[46,73]]}],c:['Feet flat','Hug one knee gently']},
  heelslide:{pr:'floor',p:[LK,{...LK,feet:[[78,85],[64,85]]}],c:['Slide one heel out','Slide it back in']},
  armlift:{pr:'floor',p:[LY,{...LY,hands:[[21,60],[23,60]],ep:[0,-1]}],c:['Arms by your sides','Lift arms toward the ceiling']},
  legext:{pr:'chair',p:[SE,{...SE,feet:[[72,72],[56,88]]}],c:['Feet flat','Straighten one knee']},
  chestopen:{pr:'chair',p:[{...SE,hands:[[66,47],[68,48]]},{...SE,hands:[[22,50],[26,52]],ep:[-1,1]}],c:['Arms forward, like a hug','Open wide, squeeze shoulder blades']},
- seatcalf:{pr:'chair',p:[SE,{...SE,feet:[[54,84],[56,84]],fa:[45,45]}],c:['Heels down','Heels up']},
+ seatcalf:{pr:'chair',p:[SE,{...SE,feet:[[54,83],[56,83]],fa:[65,65]}],c:['Heels down','Heels up']},
  standmarch:{pr:'wall',p:[CA,{...CA,feet:[[66,76],[64,88]]}],c:['Stand tall, hold on','Lift one knee a little']},
  minisquat:{pr:'wall',p:[CA,{...CA,hip:[50,64],t:-65,hands:[[80,50],[80,52]]}],c:['Stand tall, hold on','Sink into a small squat']},
 };
 const useAnim=()=>S.settings.anim!==false&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const VB={kneehug:'4 56 92 38',heelslide:'4 56 92 38',armlift:'4 56 92 38',breath:'4 56 92 38',ankle:'4 56 92 38',bridge:'4 56 92 38',rest:'4 56 92 38',toSit:'0 36 100 58'};
-const svgOf=(f,inner,k)=>`<svg class="fig" viewBox="${VB[k]||'0 0 100 96'}" aria-hidden="true">${f.pr==='mat'?PROPS.mat:PROPS.floor+(f.pr==='floor'?'':PROPS[f.pr])}${inner}</svg>`;
+const NOFLOOR=['mat','none','seatTop'];
+const svgOf=(f,inner,k)=>`<svg class="fig" viewBox="${VB[k]||'0 0 100 96'}" aria-hidden="true">${NOFLOOR.includes(f.pr)?'':PROPS.floor}${f.pr==='floor'?'':(PROPS[f.pr]||'')}${inner}</svg>`;
 function figure(key){
  const f=FIG[key];
  if(useAnim())return `${svgOf(f,`<g id="fa">${f.fn?f.fn(0):pose(f.p[0])}</g>`,key)}<p id="fc" class="figcap">${esc(f.c[0])}</p>`;
@@ -456,7 +487,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ui.screen
 
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-window.__taz={S:()=>S,ui,act,render,planFor,POOL,X,FIG,pose,PROPS,VB};
+window.__taz={S:()=>S,ui,act,render,planFor,POOL,X,FIG,pose,PROPS,VB,mix};
 render();
 })();
 </script>
