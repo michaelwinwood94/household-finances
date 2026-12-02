@@ -624,3 +624,7 @@ html[data-theme="dark"] .quick-fab { background: var(--brand-2); }
   details.rpt > summary { font-weight: 700; list-style: none; }
   details.rpt:not([open]) > *:not(summary) { display: block !important; }
 }
+/* Report print: keep short sections whole (living expenses is long, so it may flow) */
+@media print {
+  details.rpt:not(:has(.rpt-chk)), .rpt-quick, #rp-notes { break-inside: avoid !important; page-break-inside: avoid !important; }
+}
