@@ -102,7 +102,7 @@ const active=r=>r==='done'||r==='some';
 const X={
  breath:{n:'Belly breathing',p:'lying',s:60,t:'Hand on your belly. Breathe in through your nose, out slowly through pursed lips.'},
  ankle:{n:'Ankle pumps',p:'lying',s:45,t:'Point and flex both feet slowly. Keeps the blood moving in your legs.'},
- sway:{n:'Knee sway',p:'knees',s:60,t:'Knees bent, feet flat. Let both knees drift to one side, then the other. Only as far as comfortable.'},
+ sway:{n:'Knee sway',p:'knees',s:60,t:'Knees bent, feet flat, arms by your sides. Let both knees drift to one side, then the other. Only as far as comfortable.'},
  bridge:{n:'Small bridge',p:'knees',s:45,t:'Press your feet down and lift your hips a little. Lower slowly. A tiny lift is fine.'},
  rest:{n:'Lying rest',p:'lying',s:90,t:'Lie still. Slow breaths. Let the floor hold you.'},
  toSit:{n:'Sit up slowly',p:'seated',s:15,t:'Roll to your side and push up to sitting. Pause until steady, then move to your chair.'},
@@ -165,7 +165,7 @@ function pose(p){
  const s=solve(p),arm=i=>`M${pt(s.ao)}L${pt(s.arms[i].j)}L${pt(s.arms[i].e)}`,leg=i=>`M${pt(p.hip)}L${pt(s.legs[i].j)}L${pt(s.legs[i].e)}L${pt(s.toes[i])}`;
  return `<path opacity=".5" d="${arm(1)}${leg(1)}"/><path d="M${pt(p.hip)}L${pt(s.sh)}L${pt(s.head)}"/><path d="${leg(0)}${arm(0)}"/><circle class="hd" cx="${s.head[0].toFixed(1)}" cy="${s.head[1].toFixed(1)}" r="6.5"/>`;
 }
-const PROPS={floor:'<path class="pr" d="M4 91H96"/>',chair:'<path class="pr" d="M26 73H52M26 73V48M29 73v18M49 73v18"/>',wall:'<path class="pr" d="M82 8V91"/>'};
+const PROPS={mat:'<rect class="pr" x="22" y="3" width="56" height="90" rx="8"/>',floor:'<path class="pr" d="M4 91H96"/>',chair:'<path class="pr" d="M26 73H52M26 73V48M29 73v18M49 73v18"/>',wall:'<path class="pr" d="M82 8V91"/>'};
 const D={t:-90,hands:[[52,52],[48,52]],feet:[[52,88],[48,88]],ep:[-1,.3],kp:[1,0],fa:[0,0],hip:[50,54]};
 const LY={...D,hip:[46,85],t:180,hands:[[40,86],[43,85]],feet:[[80,85],[82,85]],ep:[0,-1],kp:[0,-1],fa:[-75,-75]};
 const LK={...LY,feet:[[62,85],[64,85]]};
@@ -173,11 +173,16 @@ const FS={...LY,hip:[38,85],t:-90,hands:[[30,86],[33,86]],feet:[[72,85],[74,85]]
 const SE={...D,hip:[40,71],hands:[[53,68],[55,68]],feet:[[54,88],[56,88]],kp:[1,-1]};
 const ST={...D};
 const WL={...D,feet:[[34,88],[38,88]],ep:[-.2,1]};
+function swayTop(k){
+ const sf=lv(-15,15,k),H=[[43,52],[57,52]],F=[[43,84],[57,84]];
+ const leg=i=>`M${H[i][0]} ${H[i][1]}L${(H[i][0]+sf).toFixed(1)} 68L${F[i][0]} ${F[i][1]}`;
+ return `<path d="M50 24V50M38 26H62M43 52H57M38 26L34 50M62 26L66 50${leg(0)}${leg(1)}"/><circle class="hd" cx="50" cy="13" r="6.5"/>`;
+}
 const CA={...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]};
 const FIG={
  breath:{pr:'floor',p:[{...LY,hands:[[42,82],[45,82]]},{...LY,hands:[[42,79],[45,79]]}],c:['Breathe out slowly','Breathe in through your nose']},
  ankle:{pr:'floor',p:[{...LY,fa:[-85,-85]},{...LY,fa:[-15,-15]}],c:['Toes up','Toes pointed']},
- sway:{pr:'floor',p:[LK,{...LK,feet:[[72,85],[74,85]]}],c:['Knees up','Let knees drift to one side']},
+ sway:{pr:'mat',p:[LK,LK],fn:swayTop,c:['Knees to the left (from above)','Knees to the right (from above)']},
  bridge:{pr:'floor',p:[LK,{...LK,hip:[46,73],t:152,hd:180}],c:['Feet flat','Lift hips a little']},
  rest:{pr:'floor',p:[{...LY,hands:[[40,86],[43,86]]},{...LY,hands:[[40,84],[43,83]]}],c:['Breathe slowly','Breathe slowly']},
  toSit:{pr:'floor',p:[LK,FS],c:['Roll to your side','Push up, then pause']},
@@ -202,12 +207,12 @@ const FIG={
  toLie:{pr:'floor',p:[FS,LK],c:['Sit on the floor first','Lower down slowly, then pause']}
 };
 const useAnim=()=>S.settings.anim!==false&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const VB={kneehug:'4 56 92 38',heelslide:'4 56 92 38',armlift:'4 56 92 38',breath:'4 56 92 38',ankle:'4 56 92 38',sway:'4 56 92 38',bridge:'4 56 92 38',rest:'4 56 92 38',toSit:'0 36 100 58',toLie:'0 36 100 58'};
-const svgOf=(f,inner,k)=>`<svg class="fig" viewBox="${VB[k]||'0 0 100 96'}" aria-hidden="true">${PROPS.floor}${f.pr==='floor'?'':PROPS[f.pr]}${inner}</svg>`;
+const VB={kneehug:'4 56 92 38',heelslide:'4 56 92 38',armlift:'4 56 92 38',breath:'4 56 92 38',ankle:'4 56 92 38',bridge:'4 56 92 38',rest:'4 56 92 38',toSit:'0 36 100 58',toLie:'0 36 100 58'};
+const svgOf=(f,inner,k)=>`<svg class="fig" viewBox="${VB[k]||'0 0 100 96'}" aria-hidden="true">${f.pr==='mat'?PROPS.mat:PROPS.floor+(f.pr==='floor'?'':PROPS[f.pr])}${inner}</svg>`;
 function figure(key){
  const f=FIG[key];
- if(useAnim())return `${svgOf(f,`<g id="fa">${pose(f.p[0])}</g>`,key)}<p id="fc" class="figcap">${esc(f.c[0])}</p>`;
- return `<div class="stills">${[0,1].map(i=>`<div>${svgOf(f,pose(f.p[i]),key)}<p class="figcap">${i+1}. ${esc(f.c[i])}</p></div>`).join('')}</div>`;
+ if(useAnim())return `${svgOf(f,`<g id="fa">${f.fn?f.fn(0):pose(f.p[0])}</g>`,key)}<p id="fc" class="figcap">${esc(f.c[0])}</p>`;
+ return `<div class="stills">${[0,1].map(i=>`<div>${svgOf(f,f.fn?f.fn(i):pose(f.p[i]),key)}<p class="figcap">${i+1}. ${esc(f.c[i])}</p></div>`).join('')}</div>`;
 }
 function animStart(){
  cancelAnimationFrame(ui.raf);
@@ -215,7 +220,7 @@ function animStart(){
  const f=FIG[ui.plan[ui.step]],g=$('#fa'),c=$('#fc');if(!f||!g)return;
  const t0=performance.now(),P=5200;
  const loop=now=>{const k=.5-.5*Math.cos(((now-t0)%P)/P*2*Math.PI),kk=Math.min(1,Math.max(0,(k-.12)/.76));
-  g.innerHTML=pose(mix(f.p[0],f.p[1],kk));const cp=f.c[kk>.5?1:0];if(c.textContent!==cp)c.textContent=cp;ui.raf=requestAnimationFrame(loop)};
+  g.innerHTML=f.fn?f.fn(kk):pose(mix(f.p[0],f.p[1],kk));const cp=f.c[kk>.5?1:0];if(c.textContent!==cp)c.textContent=cp;ui.raf=requestAnimationFrame(loop)};
  ui.raf=requestAnimationFrame(loop);
 }
 
