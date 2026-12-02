@@ -39,7 +39,11 @@ p{margin:6px 0}
 .tabs button{flex:1;border:0;background:none;color:var(--mu);font:600 14px/1.2 inherit;font-family:inherit;min-height:56px;border-radius:14px}
 .tabs button.on{color:var(--ac);background:var(--acs)}
 .top{display:flex;justify-content:space-between;align-items:center}
-.fig{width:150px;height:150px;display:block;margin:6px auto;color:var(--ac);fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.fig{width:min(78vw,300px);height:auto;display:block;margin:4px auto;color:var(--ac);fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.fig .pr{stroke:var(--mu);opacity:.55;stroke-width:2.2}
+.fig .hd{fill:var(--bg)}
+.figcap{text-align:center;font-weight:600;min-height:1.5em;margin:0 0 4px}
+.stills{display:flex;gap:6px;justify-content:center}.stills>div{flex:1;max-width:190px}.stills .fig{width:100%}.stills .figcap{font-size:15px;font-weight:500}
 .ring{width:190px;height:190px;display:block;margin:10px auto;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:10}
 .ring .bg{stroke:var(--acs)}.ring .fg{stroke:var(--ac);stroke-linecap:round}
@@ -86,7 +90,7 @@ const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const CIRC=2*Math.PI*85;
 
 /* ---------- data ---------- */
-const defaults=()=>({v:1,settings:{hide:false,rest:[0,3],remTime:'09:00',sound:false,theme:'auto',weeklyGoal:3,kcalTarget:'',weightGoal:''},days:{},meals:[]});
+const defaults=()=>({v:1,settings:{hide:false,anim:true,rest:[0,3],remTime:'09:00',sound:false,theme:'auto',weeklyGoal:3,kcalTarget:'',weightGoal:''},days:{},meals:[]});
 let S=load();
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1&&r.days){r.settings=Object.assign(defaults().settings,r.settings);r.meals=r.meals||[];return r}}catch(e){}return defaults()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}}
@@ -101,10 +105,10 @@ const X={
  sway:{n:'Knee sway',p:'knees',s:60,t:'Knees bent, feet flat. Let both knees drift to one side, then the other. Only as far as comfortable.'},
  bridge:{n:'Small bridge',p:'knees',s:45,t:'Press your feet down and lift your hips a little. Lower slowly. A tiny lift is fine.'},
  rest:{n:'Lying rest',p:'lying',s:90,t:'Lie still. Slow breaths. Let the floor hold you.'},
- toSit:{n:'Sit up slowly',p:'seated',s:15,t:'Roll to your side, push up to sitting. Stay put and breathe until you feel steady.'},
+ toSit:{n:'Sit up slowly',p:'seated',s:15,t:'Roll to your side and push up to sitting. Pause until steady, then move to your chair.'},
  shoulders:{n:'Shoulder rolls',p:'seated',s:45,t:'Roll your shoulders back in slow circles. Breathe normally.'},
  neck:{n:'Gentle neck tilt',p:'seated',s:45,t:'Ear toward shoulder, slowly, each side. No pushing.'},
- armreach:{n:'Arm reach',p:'seated',s:45,t:'Arms out to the sides, up to shoulder height as you breathe in. Lower as you breathe out.'},
+ armreach:{n:'Arm reach',p:'seated',s:45,t:'Raise your arms to shoulder height as you breathe in. Lower them as you breathe out.'},
  seatcat:{n:'Seated cat-cow',p:'seated',s:60,t:'Hands on knees. Round your back gently, then lift your chest. Slow and easy.'},
  seattwist:{n:'Seated twist',p:'seated',s:45,t:'Turn gently to one side, then the other. Breathe out as you turn.'},
  seatmarch:{n:'Seated march',p:'seated',s:45,t:'Lift one knee, then the other. Slow and easy.'},
@@ -112,7 +116,7 @@ const X={
  wallpush:{n:'Wall push-ups',p:'wall',s:45,t:'Hands on the wall, a bit wider than shoulders. Bend your elbows slowly, then push back.'},
  sitstand:{n:'Sit-to-stand',p:'standing',s:45,t:'From a chair: stand up slowly, pause, sit down slowly. Rest whenever you need.'},
  calf:{n:'Calf raises',p:'wall',s:30,t:'Hold the wall. Rise onto your toes slowly, lower slowly.'},
- toLie:{n:'Lie back down',p:'lying',s:15,t:'Sit first, then lower yourself down slowly. Pause before the next step.'}
+ toLie:{n:'Lie back down',p:'lying',s:15,t:'Sit down first, then lower yourself to the floor and lie back slowly. Pause.'}
 };
 const PLANS={
  normal:['breath','ankle','sway','bridge','toSit','shoulders','seatcat','seattwist','seatmarch','toStand','wallpush','sitstand','calf','toLie','rest'],
@@ -121,14 +125,75 @@ const PLANS={
 };
 const MODE={normal:'Normal',gentle:'Gentle',flare:'Flare'};
 const mins=m=>Math.max(1,Math.round(PLANS[m].reduce((a,k)=>a+X[k].s,0)/60));
-const POSE={
- standing:'<circle cx="50" cy="16" r="8"/><path d="M50 24v36M50 32L32 48M50 32l18 16M50 60L40 92M50 60l10 32"/>',
- wall:'<path d="M90 6v90"/><circle cx="34" cy="22" r="8"/><path d="M34 30l10 32M38 40l50-4M44 62L38 94M44 62l12 32"/>',
- seated:'<path d="M26 40v26h46M30 66v28M70 66v28"/><circle cx="46" cy="22" r="8"/><path d="M46 30v34M46 64h24M70 64v28M46 42l16 12"/>',
- lying:'<path d="M6 86h88"/><circle cx="16" cy="74" r="7"/><path d="M24 78h34M58 78h32M30 80l14 4"/>',
- knees:'<path d="M6 86h88"/><circle cx="16" cy="74" r="7"/><path d="M24 78h34M58 78l12-22 14 22M58 78l18-20 12 20"/>'
+/* ---------- figures: two poses per exercise, solved with simple 2-bone IK ---------- */
+const R=d=>d*Math.PI/180,LT=25,UA=13,FA=12,TH=17,SHN=17,HEAD=10;
+const lv=(a,b,k)=>a+(b-a)*k,lp=(a,b,k)=>[lv(a[0],b[0],k),lv(a[1],b[1],k)],la=(a,b,k)=>a+(((b-a+540)%360)-180)*k;
+const hdOf=p=>p.hd===undefined?p.t:p.hd;
+function ik(a,t,l1,l2,pref){
+ let dx=t[0]-a[0],dy=t[1]-a[1],d=Math.hypot(dx,dy)||1e-6;const mx=l1+l2-.01;
+ if(d>mx){t=[a[0]+dx/d*mx,a[1]+dy/d*mx];dx=t[0]-a[0];dy=t[1]-a[1];d=mx}
+ const x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x)),ux=dx/d,uy=dy/d,bx=a[0]+ux*x,by=a[1]+uy*x;
+ const c1=[bx-uy*h,by+ux*h],c2=[bx+uy*h,by-ux*h],sc=c=>(c[0]-bx)*pref[0]+(c[1]-by)*pref[1];
+ return{j:sc(c1)>=sc(c2)?c1:c2,e:t};
+}
+function solve(p){
+ const ta=R(p.t),sh=[p.hip[0]+LT*Math.cos(ta),p.hip[1]+LT*Math.sin(ta)],ha=R(hdOf(p));
+ const head=[sh[0]+HEAD*Math.cos(ha)+(p.hx||0),sh[1]+HEAD*Math.sin(ha)],ao=[sh[0]+(p.sx||0),sh[1]-(p.lift||0)];
+ const arms=p.hands.map(h=>ik(ao,h,UA,FA,p.ep)),legs=p.feet.map(f=>ik(p.hip,f,TH,SHN,p.kp));
+ const toes=legs.map((l,i)=>[l.e[0]+6*Math.cos(R(p.fa[i])),l.e[1]+6*Math.sin(R(p.fa[i]))]);
+ return{sh,head,ao,arms,legs,toes};
+}
+function mix(A,B,k){return{hip:lp(A.hip,B.hip,k),t:la(A.t,B.t,k),hd:la(hdOf(A),hdOf(B),k),hx:lv(A.hx||0,B.hx||0,k),lift:lv(A.lift||0,B.lift||0,k),sx:lv(A.sx||0,B.sx||0,k),
+ hands:A.hands.map((h,i)=>lp(h,B.hands[i],k)),feet:A.feet.map((f,i)=>lp(f,B.feet[i],k)),ep:lp(A.ep,B.ep,k),kp:lp(A.kp,B.kp,k),fa:A.fa.map((f,i)=>la(f,B.fa[i],k))}}
+const pt=a=>a[0].toFixed(1)+' '+a[1].toFixed(1);
+function pose(p){
+ const s=solve(p),arm=i=>`M${pt(s.ao)}L${pt(s.arms[i].j)}L${pt(s.arms[i].e)}`,leg=i=>`M${pt(p.hip)}L${pt(s.legs[i].j)}L${pt(s.legs[i].e)}L${pt(s.toes[i])}`;
+ return `<path opacity=".5" d="${arm(1)}${leg(1)}"/><path d="M${pt(p.hip)}L${pt(s.sh)}L${pt(s.head)}"/><path d="${leg(0)}${arm(0)}"/><circle class="hd" cx="${s.head[0].toFixed(1)}" cy="${s.head[1].toFixed(1)}" r="6.5"/>`;
+}
+const PROPS={floor:'<path class="pr" d="M4 91H96"/>',chair:'<path class="pr" d="M26 73H52M26 73V48M29 73v18M49 73v18"/>',wall:'<path class="pr" d="M82 8V91"/>'};
+const D={t:-90,hands:[[52,52],[48,52]],feet:[[52,88],[48,88]],ep:[-1,.3],kp:[1,0],fa:[0,0],hip:[50,54]};
+const LY={...D,hip:[46,85],t:180,hands:[[40,86],[43,85]],feet:[[80,85],[82,85]],ep:[0,-1],kp:[0,-1],fa:[-75,-75]};
+const LK={...LY,feet:[[62,85],[64,85]]};
+const FS={...LY,hip:[38,85],t:-90,hands:[[30,86],[33,86]],feet:[[72,85],[74,85]]};
+const SE={...D,hip:[40,71],hands:[[53,68],[55,68]],feet:[[54,88],[56,88]],kp:[1,-1]};
+const ST={...D};
+const WL={...D,feet:[[34,88],[38,88]],ep:[-.2,1]};
+const FIG={
+ breath:{pr:'floor',p:[{...LY,hands:[[42,82],[45,82]]},{...LY,hands:[[42,79],[45,79]]}],c:['Breathe out slowly','Breathe in through your nose']},
+ ankle:{pr:'floor',p:[{...LY,fa:[-85,-85]},{...LY,fa:[-15,-15]}],c:['Toes up','Toes pointed']},
+ sway:{pr:'floor',p:[LK,{...LK,feet:[[72,85],[74,85]]}],c:['Knees up','Let knees drift to one side']},
+ bridge:{pr:'floor',p:[LK,{...LK,hip:[46,73],t:152,hd:180}],c:['Feet flat','Lift hips a little']},
+ rest:{pr:'floor',p:[{...LY,hands:[[40,86],[43,86]]},{...LY,hands:[[40,84],[43,83]]}],c:['Breathe slowly','Breathe slowly']},
+ toSit:{pr:'floor',p:[LK,FS],c:['Roll to your side','Push up, then pause']},
+ shoulders:{pr:'chair',p:[{...SE,lift:6,sx:4},{...SE,lift:-2,sx:-4}],c:['Up and forward','Back and down']},
+ neck:{pr:'chair',p:[{...SE,hx:-5},{...SE,hx:5}],c:['Ear toward one shoulder','Now the other side']},
+ armreach:{pr:'chair',p:[{...SE,hands:[[46,66],[48,66]]},{...SE,hands:[[66,47],[68,48]]}],c:['Breathe out, arms down','Breathe in, arms up to shoulder height']},
+ seatcat:{pr:'chair',p:[{...SE,t:-98,hd:-115,hands:[[50,66],[52,66]]},{...SE,t:-70,hd:-15,hands:[[50,66],[52,66]]}],c:['Lift your chest, look up a little','Round your back, chin down']},
+ seattwist:{pr:'chair',p:[{...SE,hands:[[64,52],[28,56]]},{...SE,hands:[[28,52],[64,56]]}],c:['Turn to one side','Now the other side']},
+ seatmarch:{pr:'chair',p:[{...SE,feet:[[63,79],[56,88]]},{...SE,feet:[[54,88],[64,79]]}],c:['Lift one knee','Now the other']},
+ toStand:{pr:'chair',p:[SE,ST],c:['Sit tall','Stand slowly, hold on to something']},
+ wallpush:{pr:'wall',p:[{...WL,hip:[45.6,56],t:-70,hands:[[80,34],[80,36]]},{...WL,hip:[51,58.6],t:-60,hands:[[80,40],[80,42]]}],c:['Arms straight, hands on the wall','Bend your elbows, lean in']},
+ sitstand:{pr:'chair',p:[{...SE,hands:[[60,56],[62,56]]},{...ST,hands:[[66,44],[68,45]]}],c:['Sit tall','Stand up slowly. Pause.']},
+ calf:{pr:'wall',p:[{...D,hip:[56,54],t:-75,hands:[[80,50],[80,52]],feet:[[60,88],[64,88]]},{...D,hip:[56,48],t:-75,hands:[[80,45],[80,47]],feet:[[60,82],[64,82]],fa:[50,50]}],c:['Heels down','Rise onto your toes']},
+ toLie:{pr:'floor',p:[FS,LK],c:['Sit on the floor first','Lower down slowly, then pause']}
 };
-const fig=p=>`<svg class="fig" viewBox="0 0 100 100" aria-hidden="true">${POSE[p]}</svg>`;
+const useAnim=()=>S.settings.anim!==false&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const VB={breath:'4 56 92 38',ankle:'4 56 92 38',sway:'4 56 92 38',bridge:'4 56 92 38',rest:'4 56 92 38',toSit:'0 36 100 58',toLie:'0 36 100 58'};
+const svgOf=(f,inner,k)=>`<svg class="fig" viewBox="${VB[k]||'0 0 100 96'}" aria-hidden="true">${PROPS.floor}${f.pr==='floor'?'':PROPS[f.pr]}${inner}</svg>`;
+function figure(key){
+ const f=FIG[key];
+ if(useAnim())return `${svgOf(f,`<g id="fa">${pose(f.p[0])}</g>`,key)}<p id="fc" class="figcap">${esc(f.c[0])}</p>`;
+ return `<div class="stills">${[0,1].map(i=>`<div>${svgOf(f,pose(f.p[i]),key)}<p class="figcap">${i+1}. ${esc(f.c[i])}</p></div>`).join('')}</div>`;
+}
+function animStart(){
+ cancelAnimationFrame(ui.raf);
+ if(ui.screen!=='session'||!useAnim())return;
+ const f=FIG[ui.plan[ui.step]],g=$('#fa'),c=$('#fc');if(!f||!g)return;
+ const t0=performance.now(),P=5200;
+ const loop=now=>{const k=.5-.5*Math.cos(((now-t0)%P)/P*2*Math.PI),kk=Math.min(1,Math.max(0,(k-.12)/.76));
+  g.innerHTML=pose(mix(f.p[0],f.p[1],kk));const cp=f.c[kk>.5?1:0];if(c.textContent!==cp)c.textContent=cp;ui.raf=requestAnimationFrame(loop)};
+ ui.raf=requestAnimationFrame(loop);
+}
 
 /* ---------- ui state ---------- */
 const ui={screen:'home',qi:0,ans:{},plan:[],step:0,t:null,iv:null,sheet:false};
@@ -145,7 +210,7 @@ const NOTES={
 const MSG={done:'Done. That counts.',some:'Some is a win. That counts.',rest:'Rest is part of the plan.'};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',2200)}
-function go(s){ui.screen=s;if(s!=='session'){clearInterval(ui.iv);unlock()}render();window.scrollTo(0,0)}
+function go(s){ui.screen=s;if(s!=='session'){clearInterval(ui.iv);unlock();cancelAnimationFrame(ui.raf)}render();window.scrollTo(0,0)}
 
 /* ---------- helpers: stats ---------- */
 function weekDays(){const t=new Date(),dow=(t.getDay()+6)%7,o=[];for(let i=0;i<7;i++)o.push(ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow+i)));return o}
@@ -196,7 +261,7 @@ const cur=()=>X[ui.plan[ui.step]];
 function session(){
  const x=cur(),n=ui.plan.length;
  return `<main><div class="top"><button class="link" data-a="finish">End</button><span class="mu">${ui.step+1} of ${n}</span><button class="link" data-a="sheet">Stop if…</button></div>
- ${fig(x.p)}<h1 style="text-align:center">${esc(x.n)}</h1><p class="how center">${esc(x.t)}</p>
+ ${figure(ui.plan[ui.step])}<h1 style="text-align:center">${esc(x.n)}</h1><p class="how center">${esc(x.t)}</p>
  <div class="ring"><svg viewBox="0 0 190 190"><circle class="bg" cx="95" cy="95" r="85"/><circle id="tr" class="fg" cx="95" cy="95" r="85" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><b id="tn">${fmt(x.s)}</b></div>
  <button id="tb" class="btn pri" data-a="tt">Start</button>
  <div class="row"><button class="btn sm" data-a="prev" ${ui.step?'':'disabled'}>Back</button><button class="btn sm" data-a="next">Skip</button></div>
@@ -247,6 +312,7 @@ function settings(){
  const tg=(k,l,sub)=>`<div class="tg" style="margin:12px 0"><span>${l}${sub?`<br><span class="mu sm-t">${sub}</span>`:''}</span><button class="btn ${s[k]?'pri':''}" data-a="tog" data-v="${k}" aria-pressed="${!!s[k]}">${s[k]?'On':'Off'}</button></div>`;
  return `<main><h1>Settings</h1><div class="card">
  ${tg('hide','Hide numbers','Removes weight and calories')}
+ ${tg('anim','Animated figures','Off shows two still poses')}
  ${tg('sound','Sound at end of timer')}
  <p class="mu sm-t">Look</p><div class="seg">${['auto','light','dark'].map(t=>`<button class="btn ${s.theme===t?'sel':''}" data-a="theme" data-v="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
  <p class="mu sm-t">Rest days</p><div class="chips">${DAYS.map((d,i)=>`<button class="btn ${s.rest.includes(i)?'pri':''}" data-a="rd" data-v="${i}">${d}</button>`).join('')}</div></div>
@@ -262,7 +328,8 @@ function render(){
  document.documentElement.dataset.theme=S.settings.theme;
  if(S.settings.hide&&ui.screen==='log')ui.screen='home';
  $('#app').innerHTML=SCREENS[ui.screen]();
- if(ui.screen==='session')paintTimer();
+ cancelAnimationFrame(ui.raf);
+ if(ui.screen==='session'){paintTimer();animStart()}
 }
 
 /* ---------- timer ---------- */
@@ -353,7 +420,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ui.screen
 
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-window.__taz={S:()=>S,ui,act,render,PLANS,X};
+window.__taz={S:()=>S,ui,act,render,PLANS,X,FIG,pose,PROPS,VB};
 render();
 })();
 </script>
