@@ -568,3 +568,59 @@ html[data-theme="dark"] .quick-fab { background: var(--brand-2); }
 }
 @media print { .quick-fab, .quick-sheet { display: none !important; } }
 .fold-sum { color: var(--muted); font-size: .88rem; margin-left: auto; text-align: right; }
+
+/* ===== Report print layout (A4) — append at the END of app/styles.css ===== */
+@page { size: A4; margin: 12mm 12mm 14mm; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; font-size: 10pt !important; line-height: 1.35 !important; }
+  /* kill dimmed screen colours / opacity so nothing prints pale grey */
+  main *, .card, .tile, details.rpt, details.rpt * { color: #000 !important; opacity: 1 !important; text-shadow: none !important; }
+  .hint, .muted, small { color: #333 !important; }
+  main, .wrap, .page { max-width: none !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+
+  /* title block: tight, so the quick answers start on page 1 */
+  main h1 { font-size: 18pt !important; margin: 0 0 2mm !important; }
+  main h2 { font-size: 12.5pt !important; margin: 5mm 0 2mm !important; break-after: avoid; }
+  main h3 { font-size: 11pt !important; margin: 3mm 0 1mm !important; break-after: avoid; }
+  main p { margin: 0 0 2mm !important; orphans: 3; widows: 3; }
+
+  /* cards: flow across pages (the old break-inside:avoid left page 1 blank) */
+  .card, .tile, .rpt-quick, details.rpt {
+    break-inside: auto !important; page-break-inside: auto !important;
+    box-shadow: none !important; border: .5pt solid #999 !important; border-radius: 2mm !important;
+    padding: 3mm !important; margin: 0 0 3mm !important; background: #fff !important;
+  }
+
+  /* quick answers: compact two-column grid */
+  .rpt-quick .qa, .qa { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 1.5mm 8mm !important; margin: 0 !important; }
+  .qa dt { font-size: 9pt !important; margin: 0 !important; }
+  .qa dd { font-size: 11pt !important; font-weight: 700 !important; margin: 0 0 1mm !important; }
+  .qa > :last-child { grid-column: 1 / -1; }
+
+  /* tables: compact, rows never split, header repeats on each page */
+  table, .rpt-tbl { width: 100% !important; border-collapse: collapse !important; font-size: 9.5pt !important; }
+  th, td { padding: 1mm 1.5mm !important; border-bottom: .4pt solid #bbb !important; }
+  tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+  thead { display: table-header-group; }
+  tr.grp td { padding-top: 2mm !important; font-weight: 700; }
+  .rpt-total, tr.total td { border-top: 1pt solid #000 !important; font-weight: 700; }
+
+
+  /* phone-width windows turn tables into stacked cards: undo that for print */
+  table.list { display: table !important; width: 100% !important; }
+  table.list thead { display: table-header-group !important; }
+  table.list tbody { display: table-row-group !important; width: auto !important; }
+  table.list tfoot { display: table-footer-group !important; }
+  table.list tr { display: table-row !important; width: auto !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+  table.list td, table.list th { display: table-cell !important; width: auto !important; vertical-align: top; }
+  table.list td[data-label]::before { content: none !important; }
+  table.list td.hide-sm, table.list th.hide-sm { display: table-cell !important; }
+  .tablewrap { overflow: visible !important; }
+
+  /* small blocks stay whole (debt entries, alerts, call log rows) */
+  .alert, .debt, .rpt-debt, li { break-inside: avoid; page-break-inside: avoid; }
+
+  /* always show open section content when printed */
+  details.rpt > summary { font-weight: 700; list-style: none; }
+  details.rpt:not([open]) > *:not(summary) { display: block !important; }
+}
